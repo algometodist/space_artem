@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Космическая одиссея | Открытия и атлас</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000;
+      font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+      color: #f0f3ff;
+      line-height: 1.5;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      position: relative;
+    }
+
+    /* Реалистичное космическое небо - фоновая картинка + затемнение */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('https://images.pexels.com/photos/998641/pexels-photo-998641.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&dpr=2');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      filter: brightness(0.6) contrast(1.15);
+      z-index: -2;
+    }
+
+    /* Дополнительная темная вуаль для читаемости текста */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 30% 20%, rgba(0,0,0,0.4), rgba(0,0,0,0.85));
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Навигация */
+    .navbar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 2rem;
+      padding: 1.2rem 0;
+      backdrop-filter: blur(12px);
+      background: rgba(2, 12, 27, 0.7);
+      border-radius: 60px;
+      margin: 20px auto 30px;
+      border: 1px solid rgba(72, 187, 255, 0.4);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    .navbar a {
+      color: #c4e6ff;
+      text-decoration: none;
+      font-weight: 600;
+      letter-spacing: 1px;
+      font-size: 1.1rem;
+      transition: 0.3s;
+      padding: 6px 14px;
+      border-radius: 40px;
+    }
+
+    .navbar a:hover {
+      color: #ffd966;
+      background: rgba(255, 215, 0, 0.15);
+      text-shadow: 0 0 5px #ffb347;
+      transform: translateY(-2px);
+    }
+
+    /* секции */
+    section {
+      margin: 80px 0;
+      opacity: 0;
+      transform: translateY(35px);
+      transition: opacity 0.8s ease, transform 0.7s ease;
+    }
+
+    section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h1, h2 {
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFE6B0, #9acdff);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    h1 {
+      font-size: 3.6rem;
+      margin-bottom: 20px;
+      text-shadow: 0 0 8px rgba(0,255,255,0.2);
+    }
+
+    h2 {
+      font-size: 2.4rem;
+      margin-bottom: 35px;
+      border-left: 5px solid #ffb347;
+      padding-left: 20px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 50px 20px 30px;
+    }
+
+    .hero p {
+      font-size: 1.25rem;
+      max-width: 700px;
+      margin: 0 auto;
+      color: #e0f0ff;
+    }
+
+    /* Атлас - Canvas карта с орбитами */
+    .atlas-container {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+      border-radius: 64px;
+      padding: 30px 20px;
+      border: 1px solid rgba(255, 200, 100, 0.4);
+      margin-bottom: 30px;
+    }
+
+    .canvas-wrapper {
+      display: flex;
+      justify-content: center;
+      position: relative;
+    }
+
+    canvas {
+      background: radial-gradient(circle at 50% 50%, rgba(0, 10, 30, 0.6), rgba(0, 0, 0, 0.8));
+      border-radius: 50%;
+      box-shadow: 0 0 40px rgba(0, 20, 60, 0.8);
+      width: 100%;
+      height: auto;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .planet-info-panel {
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 48px;
+      padding: 28px 30px;
+      margin-top: 30px;
+      border: 1px solid rgba(255, 200, 100, 0.6);
+      transition: all 0.3s;
+    }
+
+    .info-title {
+      font-size: 1.9rem;
+      color: #ffd966;
+      margin-bottom: 12px;
+    }
+
+    .info-detail {
+      font-size: 1.1rem;
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+
+    /* Стили для раздела "Открытия космоса" */
+    .discoveries-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 30px;
+      margin-top: 20px;
+    }
+
+    .discovery-card {
+      background: rgba(10, 25, 47, 0.75);
+      backdrop-filter: blur(8px);
+      border-radius: 36px;
+      padding: 24px 22px;
+      border: 1px solid rgba(72, 187, 255, 0.4);
+      transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      cursor: pointer;
+      transform: translateY(0);
+    }
+
+    .discovery-card:hover {
+      transform: translateY(-12px) scale(1.01);
+      border-color: #ffb347;
+      box-shadow: 0 20px 30px -8px rgba(255, 180, 70, 0.3);
+      background: rgba(20, 40, 70, 0.9);
+    }
+
+    .discovery-year {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #ffb347;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .discovery-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #ffdf9c;
+    }
+
+    .discovery-desc {
+      font-size: 1rem;
+      line-height: 1.45;
+      color: #e0eaff;
+    }
+
+    .random-discovery {
+      margin-top: 40px;
+      text-align: center;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid #ffb347;
+      padding: 10px 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 60px;
+      color: #ffd966;
+      cursor: pointer;
+      transition: 0.25s;
+      margin: 0 10px;
+    }
+
+    .btn-outline:hover {
+      background: #ffb34730;
+      border-color: #ffd966;
+      transform: scale(1.02);
+    }
+
+    /* генератор фактов */
+    .fact-box {
+      background: linear-gradient(145deg, #0a142fcc, #030617cc);
+      backdrop-filter: blur(8px);
+      border-radius: 48px;
+      padding: 35px 30px;
+      text-align: center;
+      border: 1px solid #2c4b7a;
+    }
+
+    .fact-text {
+      font-size: 1.5rem;
+      font-weight: 500;
+      margin: 20px 0;
+      padding: 20px;
+      background: rgba(255,255,240,0.05);
+      border-radius: 60px;
+    }
+
+    .btn {
+      background: linear-gradient(95deg, #ffa559, #ff6a3d);
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: bold;
+      border-radius: 60px;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      margin: 8px;
+    }
+
+    .btn:hover {
+      transform: scale(1.02);
+      background: linear-gradient(95deg, #ffb86b, #ff8255);
+      box-shadow: 0 6px 18px rgba(255, 100, 50, 0.5);
+    }
+
+    /* викторина */
+    .quiz-container {
+      background: rgba(5, 15, 30, 0.85);
+      backdrop-filter: blur(8px);
+      border-radius: 48px;
+      padding: 30px;
+    }
+
+    .quiz-question {
+      background: #0f1f33cc;
+      margin: 25px 0;
+      padding: 18px 20px;
+      border-radius: 40px;
+    }
+
+    .quiz-question p {
+      font-weight: bold;
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+    }
+
+    .quiz-options label {
+      display: inline-block;
+      margin: 8px 20px 8px 0;
+      background: #1a2a44;
+      padding: 8px 18px;
+      border-radius: 40px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .quiz-options input {
+      margin-right: 8px;
+      transform: scale(1.1);
+      accent-color: #ffa559;
+    }
+
+    .quiz-options label:hover {
+      background: #ffa55960;
+    }
+
+    .quiz-result {
+      margin-top: 25px;
+      font-size: 1.3rem;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px 0 30px;
+      border-top: 1px solid rgba(255,200,100,0.2);
+      margin-top: 60px;
+      font-size: 0.9rem;
+      color: #bbd4ff;
+    }
+
+    @media (max-width: 750px) {
+      h1 { font-size: 2.3rem; }
+      h2 { font-size: 1.8rem; }
+      .fact-text { font-size: 1.2rem; }
+      .navbar { gap: 1rem; }
+      .navbar a { font-size: 0.9rem; padding: 4px 12px; }
+      .discoveries-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <nav class="navbar">
+    <a href="#home">ГЛАВНАЯ</a>
+    <a href="#atlas">АТЛАС</a>
+    <a href="#discoveries">ОТКРЫТИЯ</a>
+    <a href="#facts">ФАКТЫ</a>
+    <a href="#quiz">ВИКТОРИНА</a>
+  </nav>
+
+  <section id="home" class="hero">
+    <h1>КОСМИЧЕСКАЯ ОДИССЕЯ</h1>
+    <p>Погружение в бескрайнюю Вселенную: интерактивный атлас с реальными орбитами, история открытий космоса, удивительные факты и проверка знаний.</p>
+    <p style="margin-top: 20px;">Исследуйте планеты, узнайте о великих открытиях человечества</p>
+  </section>
+
+  <!-- Атлас с орбитами и планетой Нептун -->
+  <section id="atlas">
+    <h2>Атлас солнечной системы (орбиты)</h2>
+    <div class="atlas-container">
+      <div class="canvas-wrapper">
+        <canvas id="solarCanvas" width="800" height="800" style="width:100%; height:auto; max-width:800px; aspect-ratio:1/1"></canvas>
+      </div>
+      <div class="planet-info-panel" id="planetInfoPanel">
+        <div class="info-title" id="infoTitle">Информация</div>
+        <div class="info-detail" id="infoDetail">Нажмите на любую планету на карте, чтобы узнать её диаметр, расстояние от Солнца и интересный факт.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- НОВЫЙ РАЗДЕЛ: ОТКРЫТИЯ КОСМОСА ЧЕЛОВЕКОМ -->
+  <section id="discoveries">
+    <h2>Открытия космоса человеком</h2>
+    <div class="discoveries-grid" id="discoveriesGrid"></div>
+    <div class="random-discovery">
+      <button class="btn-outline" id="randomDiscoveryBtn">Случайное открытие</button>
+      <div id="randomDiscoveryResult" style="margin-top: 20px; font-size: 1.2rem; background: rgba(0,0,0,0.5); border-radius: 48px; padding: 18px; border-left: 4px solid #ffb347;"></div>
+    </div>
+  </section>
+
+  <!-- Генератор фактов -->
+  <section id="facts">
+    <h2>Космические факты</h2>
+    <div class="fact-box">
+      <div class="fact-text" id="factDisplay">Нажмите кнопку, чтобы открыть тайну Вселенной</div>
+      <button class="btn" id="newFactBtn">Случайный факт</button>
+    </div>
+  </section>
+
+  <!-- Викторина -->
+  <section id="quiz">
+    <h2>Космическая викторина</h2>
+    <div class="quiz-container" id="quizContainer"></div>
+    <div style="display: flex; justify-content: center; margin-top: 20px;">
+      <button class="btn" id="submitQuiz">Проверить знания</button>
+    </div>
+    <div class="quiz-result" id="quizResult"></div>
+  </section>
+
+  <footer>
+    Вдохновлено космосом | Данные: NASA, ESA | Нарисованы орбиты всех планет, включая Нептун | История открытий
+  </footer>
+</div>
+
+<script>
+  // Данные планет: имена, цвета, радиусы орбит (в пикселях относительно canvas 800x800, центр 400,400)
+  const planets = [
+    { name: "Меркурий", diameterKm: "4 879 км", distanceSun: "57,9 млн км", fact: "Самый быстрый: год длится 88 земных дней.", orbitRadius: 70, size: 8, color: "#b0a790", angle: 0 },
+    { name: "Венера",   diameterKm: "12 104 км", distanceSun: "108,2 млн км", fact: "Окутана ядовитой атмосферой, давление в 92 раза выше земного.", orbitRadius: 110, size: 10, color: "#e6b856", angle: 45 },
+    { name: "Земля",    diameterKm: "12 742 км", distanceSun: "149,6 млн км", fact: "Единственное известное место с жизнью. 71% поверхности покрыто водой.", orbitRadius: 150, size: 11, color: "#4c8fdb", angle: 90 },
+    { name: "Марс",     diameterKm: "6 779 км", distanceSun: "227,9 млн км", fact: "Красная планета из-за оксида железа. Гора Олимп — высочайший вулкан.", orbitRadius: 190, size: 9, color: "#c07a5c", angle: 140 },
+    { name: "Юпитер",   diameterKm: "139 820 км", distanceSun: "778,5 млн км", fact: "Газовый гигант, Большое красное пятно — буря, бушующая веками.", orbitRadius: 260, size: 18, color: "#d6b575", angle: 200 },
+    { name: "Сатурн",   diameterKm: "116 460 км", distanceSun: "1,43 млрд км", fact: "Знаменитые кольца изо льда и камня, толщиной всего около 1 км.", orbitRadius: 310, size: 16, color: "#e8cf9a", angle: 260 },
+    { name: "Уран",     diameterKm: "50 724 км", distanceSun: "2,87 млрд км", fact: "Вращается лёжа на боку, словно катящийся шар.", orbitRadius: 355, size: 13, color: "#b3e0f0", angle: 310 },
+    { name: "Нептун",   diameterKm: "49 244 км", distanceSun: "4,5 млрд км", fact: "Самые сильные ветры в Солнечной системе — до 2100 км/ч.", orbitRadius: 395, size: 13, color: "#3a6ea5", angle: 15 }
+  ];
+
+  // ----- ОТКРЫТИЯ КОСМОСА (исторические вехи) -----
+  const discoveries = [
+    { year: "1543", title: "Гелиоцентрическая система", desc: "Николай Коперник публикует труд, в котором помещает Солнце в центр мироздания, революционизируя астрономию." },
+    { year: "1609-1610", title: "Телескоп Галилея", desc: "Галилео Галилей наводит телескоп на небо, открывает спутники Юпитера, фазы Венеры и горы на Луне." },
+    { year: "1687", title: "Закон всемирного тяготения", desc: "Исаак Ньютон объясняет движение планет и гравитацию, закладывая основы небесной механики." },
+    { year: "1781", title: "Открытие Урана", desc: "Уильям Гершель обнаруживает новую планету, впервые расширив границы Солнечной системы." },
+    { year: "1846", title: "Нептун предсказан математически", desc: "Урбен Леверье и Джон Адамс вычисляют положение Нептуна, позже найденного в телескоп." },
+    { year: "1924", title: "Доказательство других галактик", desc: "Эдвин Хаббл измеряет расстояние до туманности Андромеды, доказывая, что это отдельная галактика." },
+    { year: "1957", title: "Первый искусственный спутник", desc: "Спутник-1, запущенный СССР, открывает космическую эру человечества." },
+    { year: "1961", title: "Первый человек в космосе", desc: "Юрий Гагарин совершает орбитальный полёт на корабле Восток-1." },
+    { year: "1969", title: "Высадка на Луну", desc: "Нил Армстронг и Базз Олдрин становятся первыми людьми на Луне (миссия Apollo 11)." },
+    { year: "1977", title: "Запуск Вояджеров", desc: "Аппараты Вояджер-1 и Вояджер-2 исследуют внешние планеты и сейчас находятся в межзвёздном пространстве." },
+    { year: "1990", title: "Телескоп Хаббл", desc: "Выведен на орбиту, передал тысячи уникальных снимков глубокого космоса." },
+    { year: "2015", title: "Плутон крупным планом", desc: "Миссия New Horizons пролетает мимо Плутона, показывая сложный рельеф карликовой планеты." },
+    { year: "2020-2021", title: "Первые вертолёты на Марсе", desc: "Ingenuity совершает первые управляемые полёты на другой планете." }
+  ];
+
+  // Генератор фактов (без эмодзи)
+  const spaceFacts = [
+    "В космосе нет звука, потому что нет среды для распространения звуковых волн.",
+    "Один день на Венере длиннее, чем один год на Венере.",
+    "Нейтронные звёзды настолько плотны, что чайная ложка их вещества весит миллиарды тонн.",
+    "Галактика Андромеды приближается к Млечному Пути — через 4,5 млрд лет они столкнутся.",
+    "Солнце составляет 99,86 процента массы всей Солнечной системы.",
+    "Космонавты вырастают на несколько сантиметров в невесомости из-за растяжения позвоночника.",
+    "Самый большой вулкан в Солнечной системе — Олимп на Марсе (в 3 раза выше Эвереста).",
+    "Тёмная материя составляет около 27 процентов Вселенной, но её невозможно увидеть напрямую.",
+    "Космический телескоп Хаббл сделал снимок 'Столпы Творения' — области звездообразования.",
+    "На Меркурии перепад температур днём и ночью достигает 600 градусов Цельсия.",
+    "Гамма-всплески — самые яркие события во Вселенной после Большого взрыва.",
+    "Европа (спутник Юпитера) может скрывать подлёдный океан с потенциальной жизнью.",
+    "Скорость света — 299 792 км/с, свет от Солнца до Земли идёт около 8 минут.",
+    "Космический аппарат 'Вояджер-1' уже покинул Солнечную систему и несёт золотую пластину с посланием.",
+    "Чёрные дыры могут искривлять пространство-время, а в их центре находится сингулярность.",
+    "Нептун был открыт благодаря математическим расчётам, а не прямым наблюдениям."
+  ];
+
+  // ---------- CANVAS АТЛАС (орбиты + планеты) ----------
+  const canvas = document.getElementById('solarCanvas');
+  const ctx = canvas.getContext('2d');
+  let activePlanet = planets[2]; // Земля по умолчанию
+
+  function resizeCanvas() {
+    const container = canvas.parentElement;
+    const maxSize = Math.min(container.clientWidth, 700);
+    canvas.style.width = `${maxSize}px`;
+    canvas.style.height = `${maxSize}px`;
+    canvas.width = 800;
+    canvas.height = 800;
+    drawSolarSystem();
+  }
+
+  function drawSolarSystem() {
+    if (!ctx) return;
+    const centerX = 400, centerY = 400;
+    ctx.clearRect(0, 0, 800, 800);
+    
+    const grad = ctx.createRadialGradient(centerX, centerY, 20, centerX, centerY, 450);
+    grad.addColorStop(0, 'rgba(10, 20, 40, 0.9)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0.95)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 800, 800);
+    
+    // Солнце
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 28, 0, 2 * Math.PI);
+    ctx.fillStyle = '#ffcc66';
+    ctx.fill();
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#ffaa33';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 28, 0, 2 * Math.PI);
+    ctx.fillStyle = 'radial-gradient(circle, #ffdd99, #ff8c00)';
+    ctx.fill();
+    
+    // Орбиты
+    for (let p of planets) {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, p.orbitRadius, 0, 2 * Math.PI);
+      ctx.strokeStyle = 'rgba(100, 180, 250, 0.5)';
+      ctx.setLineDash([6, 10]);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    
+    // Планеты
+    for (let p of planets) {
+      const rad = p.angle * Math.PI / 180;
+      const x = centerX + p.orbitRadius * Math.cos(rad);
+      const y = centerY + p.orbitRadius * Math.sin(rad);
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = 'rgba(255,200,100,0.5)';
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, 2 * Math.PI);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff8e0';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.font = 'bold 14px "Segoe UI", Arial';
+      ctx.fillStyle = '#f0f3ff';
+      ctx.shadowBlur = 3;
+      ctx.shadowColor = 'black';
+      ctx.fillText(p.name, x + p.size + 4, y + 4);
+      ctx.shadowBlur = 0;
+    }
+    
+    // Активная планета подсветка
+    if (activePlanet) {
+      const radActive = activePlanet.angle * Math.PI / 180;
+      const ax = centerX + activePlanet.orbitRadius * Math.cos(radActive);
+      const ay = centerY + activePlanet.orbitRadius * Math.sin(radActive);
+      ctx.beginPath();
+      ctx.arc(ax, ay, activePlanet.size + 4, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#ffb347';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  function getPlanetAtCoordinate(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const canvasX = (clientX - rect.left) * scaleX;
+    const canvasY = (clientY - rect.top) * scaleY;
+    const centerX = 400, centerY = 400;
+    for (let p of planets) {
+      const rad = p.angle * Math.PI / 180;
+      const px = centerX + p.orbitRadius * Math.cos(rad);
+      const py = centerY + p.orbitRadius * Math.sin(rad);
+      const dx = canvasX - px;
+      const dy = canvasY - py;
+      if (Math.sqrt(dx*dx + dy*dy) <= p.size + 8) return p;
+    }
+    return null;
+  }
+
+  function updateInfoPanel(planet) {
+    const infoTitle = document.getElementById('infoTitle');
+    const infoDetail = document.getElementById('infoDetail');
+    infoTitle.innerHTML = `${planet.name}`;
+    infoDetail.innerHTML = `<strong>Диаметр:</strong> ${planet.diameterKm}<br><strong>Расстояние от Солнца:</strong> ${planet.distanceSun}<br><strong>Интересный факт:</strong> ${planet.fact}<br><span style="opacity:0.8;">Нажмите на другую планету на карте</span>`;
+    const panel = document.getElementById('planetInfoPanel');
+    panel.style.transform = 'scale(0.98)';
+    setTimeout(() => { panel.style.transform = 'scale(1)'; }, 120);
+  }
+
+  function handleCanvasClick(e) {
+    const planet = getPlanetAtCoordinate(e.clientX, e.clientY);
+    if (planet) {
+      activePlanet = planet;
+      updateInfoPanel(planet);
+      drawSolarSystem();
+    }
+  }
+
+  // Рендер открытий в виде карточек
+  function renderDiscoveries() {
+    const grid = document.getElementById('discoveriesGrid');
+    grid.innerHTML = '';
+    discoveries.forEach(discovery => {
+      const card = document.createElement('div');
+      card.className = 'discovery-card';
+      card.innerHTML = `
+        <div class="discovery-year">${discovery.year}</div>
+        <div class="discovery-title">${discovery.title}</div>
+        <div class="discovery-desc">${discovery.desc}</div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Случайное открытие (интерактив)
+  const randomDiscoveryBtn = document.getElementById('randomDiscoveryBtn');
+  const randomDiscoveryResult = document.getElementById('randomDiscoveryResult');
+  function showRandomDiscovery() {
+    const idx = Math.floor(Math.random() * discoveries.length);
+    const disc = discoveries[idx];
+    randomDiscoveryResult.innerHTML = `<strong>${disc.year} — ${disc.title}</strong><br>${disc.desc}`;
+    randomDiscoveryResult.style.opacity = '0';
+    setTimeout(() => { randomDiscoveryResult.style.opacity = '1'; }, 100);
+  }
+  randomDiscoveryBtn.addEventListener('click', showRandomDiscovery);
+  randomDiscoveryResult.innerHTML = 'Нажмите кнопку, чтобы узнать случайное открытие человечества в космосе.';
+
+  // Генератор фактов
+  const factDisplay = document.getElementById('factDisplay');
+  const newFactBtn = document.getElementById('newFactBtn');
+  function getRandomFact() { return spaceFacts[Math.floor(Math.random() * spaceFacts.length)]; }
+  function updateFact() {
+    const fact = getRandomFact();
+    factDisplay.style.opacity = '0';
+    setTimeout(() => { factDisplay.textContent = fact; factDisplay.style.opacity = '1'; }, 150);
+  }
+  newFactBtn.addEventListener('click', updateFact);
+  factDisplay.textContent = spaceFacts[4];
+
+  // Викторина
+  const quizQuestions = [
+    { text: "Какая планета Солнечной системы самая большая?", options: ["Сатурн", "Юпитер", "Нептун", "Уран"], correct: 1 },
+    { text: "Какое небесное тело известно своими яркими кольцами?", options: ["Юпитер", "Уран", "Сатурн", "Нептун"], correct: 2 },
+    { text: "Сколько классических планет входит в Солнечную систему?", options: ["7", "8", "9", "10"], correct: 1 }
+  ];
+  let userAnswers = [null, null, null];
+  function renderQuiz() {
+    const quizContainer = document.getElementById('quizContainer');
+    quizContainer.innerHTML = '';
+    quizQuestions.forEach((q, idx) => {
+      const questionDiv = document.createElement('div');
+      questionDiv.className = 'quiz-question';
+      questionDiv.innerHTML = `<p>${q.text}</p><div class="quiz-options" id="q-${idx}"></div>`;
+      const optionsDiv = questionDiv.querySelector('.quiz-options');
+      q.options.forEach((opt, optIdx) => {
+        const label = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = `q${idx}`;
+        radio.value = optIdx;
+        radio.addEventListener('change', (e) => { userAnswers[idx] = parseInt(e.target.value); });
+        if (userAnswers[idx] === optIdx) radio.checked = true;
+        label.appendChild(radio);
+        label.appendChild(document.createTextNode(` ${opt}`));
+        optionsDiv.appendChild(label);
+      });
+      quizContainer.appendChild(questionDiv);
+    });
+  }
+  function calculateQuizResult() {
+    let correctCount = 0;
+    for (let i = 0; i < quizQuestions.length; i++) {
+      if (userAnswers[i] !== null && userAnswers[i] === quizQuestions[i].correct) correctCount++;
+    }
+    const resultDiv = document.getElementById('quizResult');
+    const total = quizQuestions.length;
+    let message = '';
+    if (correctCount === total) message = 'Превосходно! Вы настоящий знаток космоса.';
+    else if (correctCount >= 2) message = `Отлично! ${correctCount}/${total} правильных. Продолжайте изучение Вселенной.`;
+    else if (correctCount === 1) message = `Неплохо! ${correctCount}/${total}. Изучайте космос дальше.`;
+    else message = 'Попробуйте ещё раз! Космос полон загадок.';
+    resultDiv.innerHTML = `${message}<br> (Правильных ответов: ${correctCount} из ${total})`;
+    resultDiv.style.transform = 'scale(0.95)';
+    setTimeout(() => { resultDiv.style.transform = 'scale(1)'; }, 150);
+  }
+  document.getElementById('submitQuiz').addEventListener('click', () => {
+    let allAnswered = true;
+    for (let i = 0; i < quizQuestions.length; i++) if (userAnswers[i] === null) { allAnswered = false; alert(`Ответьте на вопрос ${i+1}: ${quizQuestions[i].text}`); break; }
+    if (allAnswered) calculateQuizResult();
+  });
+
+  // Анимации секций
+  const sections = document.querySelectorAll('section');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+  }, { threshold: 0.2 });
+  sections.forEach(section => observer.observe(section));
+  document.getElementById('home').classList.add('visible');
+
+  // Навигация
+  const navLinks = document.querySelectorAll('.navbar a');
+  navLinks.forEach(link => {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      const targetId = this.getAttribute('href').substring(1);
+      const targetSection = document.getElementById(targetId);
+      if (targetSection) targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Инициализация
+  window.addEventListener('resize', () => { resizeCanvas(); drawSolarSystem(); });
+  canvas.addEventListener('click', handleCanvasClick);
+  resizeCanvas();
+  drawSolarSystem();
+  renderDiscoveries();
+  renderQuiz();
+  updateInfoPanel(activePlanet);
+  // Небольшая анимация для карточек открытий
+  setTimeout(() => {
+    document.querySelectorAll('.discovery-card').forEach((card, i) => {
+      card.style.transitionDelay = `${i * 0.05}s`;
+    });
+  }, 100);
+</script>
+</body>
+</html>
